@@ -6,14 +6,14 @@ The current implementation is intentionally single-controller and in-memory. It 
 
 ## Measured results
 
-The latest Kind run on an Apple Silicon Mac measured:
+The checked-in Kind benchmark ran five trials per worker configuration on an Apple Silicon Mac. Throughput counts successful jobs per second, including backlog drain. The latency column reports the median of each trial’s p95 scheduling latency.
 
-| Scenario | Median throughput | Scheduling latency p95 |
+| Scenario | Median throughput | Median of trial p95 scheduling latency |
 | --- | ---: | ---: |
 | One worker, four slots | 203.6 jobs/sec | 1575.3 ms |
 | Four workers, sixteen slots | 668.2 jobs/sec | 421.3 ms |
 
-Four workers improved median throughput by 228.1% for the recorded workload. In a matched worker-deletion test, jobs with one allowed attempt produced four terminal failures; three attempts with reassignment produced none. These are local benchmark results, not universal capacity claims. The [benchmark report](docs/benchmarks/latest.md) records the method and links to checked-in raw JSON.
+Median throughput was 3.28× higher with four workers (16 execution slots) than with one worker (four slots) for this workload. In a separate worker-pod deletion test, jobs with one allowed attempt produced four terminal failures; three attempts with reassignment produced none. These are local benchmark results, not universal capacity claims. The [benchmark report](docs/benchmarks/latest.md) records the method and links to checked-in raw JSON.
 
 ## How it works
 
