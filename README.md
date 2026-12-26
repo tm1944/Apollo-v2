@@ -1,5 +1,7 @@
 # Apollo distributed job scheduler
 
+[![CI](https://github.com/tm1944/Apollo-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/tm1944/Apollo-v2/actions/workflows/ci.yml)
+
 Apollo is a small distributed scheduler built to make failure and performance behavior visible. A Go control plane assigns typed jobs over gRPC to concurrent Python workers. Workers run in Docker Compose or Kubernetes, and Prometheus plus Grafana expose what the scheduler is doing.
 
 The current implementation is intentionally single-controller and in-memory. It demonstrates scheduling, retries, worker loss, and horizontal worker scaling without pretending to offer durable production semantics.
@@ -14,6 +16,13 @@ The checked-in Kind benchmark ran five trials per worker configuration on an App
 | Four workers, sixteen slots | 668.2 jobs/sec | 421.3 ms |
 
 Median throughput was 3.28× higher with four workers (16 execution slots) than with one worker (four slots) for this workload. In a separate worker-pod deletion test, jobs with one allowed attempt produced four terminal failures; three attempts with reassignment produced none. These are local benchmark results, not universal capacity claims. The [benchmark report](docs/benchmarks/latest.md) records the method and links to checked-in raw JSON.
+
+### Bugs caught by benchmarking
+
+Running repeated Kind trials surfaced two performance bugs that unit tests missed:
+
+- **Heartbeat starvation under continuous load.** Early throughput runs swung between `21.3` and `74.1 jobs/sec` because continuous result traffic prevented idle-timeout heartbeats from firing, causing the control plane to expire healthy workers every three seconds. Fixed by scheduling heartbeats against a monotonic deadline even while results are queued, backed by a regression test in `worker/tests/test_runtime.py`.
+- **O(N) gauge scans on state transitions.** Subsequent one-worker trials degraded from `203.2` down to `108.7 jobs/sec` as completed job history grew because metric updates scanned all historical jobs on every transition. Fixed in `control-plane/internal/scheduler/scheduler.go` by deriving queued and running gauges from the active queue and connected worker sets, bounding update cost by connected worker count.
 
 ## How it works
 
